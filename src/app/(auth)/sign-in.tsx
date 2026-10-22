@@ -1,3 +1,4 @@
+import { useSignIn } from "@clerk/expo";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -8,15 +9,48 @@ import FormField from "@/components/FormField";
 import PrimaryButton from "@/components/PrimaryButton";
 import SocialAuthButtons from "@/components/SocialAuthButtons";
 import VerificationModal from "@/components/VerificationModal";
+import { showAuthError } from "@/lib/clerk";
 import { colors } from "@/theme";
 
 export default function SignIn() {
+  const { signIn, fetchStatus } = useSignIn();
   const [email, setEmail] = useState("");
   const [showVerification, setShowVerification] = useState(false);
 
-  const handleVerified = () => {
+  const isBusy = fetchStatus === "fetching";
+
+  // Step 1: start a sign-in for this email and send a 6-digit code.
+  const handleSignIn = async () => {
+    if (isBusy) return;
+
+    const { error } = await signIn.create({ identifier: email.trim() });
+    if (showAuthError(error)) return;
+
+    const { error: sendError } = await signIn.emailCode.sendCode();
+    if (showAuthError(sendError)) return;
+
+    setShowVerification(true);
+  };
+
+  // Step 2: check the code. Once the session is active, the root layout
+  // swaps the auth screens for the home route.
+  const handleVerify = async (code: string) => {
+    const { error } = await signIn.emailCode.verifyCode({ code });
+    if (showAuthError(error)) return;
+
+    if (signIn.status !== "complete") {
+      showAuthError({ message: "Sign-in needs another step that this app doesn't support yet." });
+      return;
+    }
+
+    const { error: finalizeError } = await signIn.finalize();
+    if (showAuthError(finalizeError)) return;
+
     setShowVerification(false);
-    router.replace("/");
+  };
+
+  const handleResend = async () => {
+    showAuthError((await signIn.emailCode.sendCode()).error);
   };
 
   return (
@@ -35,7 +69,7 @@ export default function SignIn() {
         />
 
         <View className="mt-4">
-          <PrimaryButton title="Sign In" onPress={() => setShowVerification(true)} />
+          <PrimaryButton title="Sign In" onPress={handleSignIn} />
         </View>
 
         <View className="mt-5">
@@ -54,7 +88,8 @@ export default function SignIn() {
         visible={showVerification}
         email={email}
         onClose={() => setShowVerification(false)}
-        onComplete={handleVerified}
+        onComplete={handleVerify}
+        onResend={handleResend}
       />
     </SafeAreaView>
   );

@@ -16,6 +16,7 @@ type VerificationModalProps = {
   email: string;
   onClose: () => void;
   onComplete: (code: string) => void;
+  onResend: () => void;
 };
 
 export default function VerificationModal({
@@ -23,6 +24,7 @@ export default function VerificationModal({
   email,
   onClose,
   onComplete,
+  onResend,
 }: VerificationModalProps) {
   const [code, setCode] = useState("");
   const inputRef = useRef<TextInputInstance>(null);
@@ -95,7 +97,9 @@ export default function VerificationModal({
 
             <Text className="mt-6 text-center body-md text-text-secondary">
               Didn&apos;t get it?{" "}
-              <Text className="font-poppins-semibold text-lingua-deep-purple">Resend code</Text>
+              <Text onPress={onResend} className="font-poppins-semibold text-lingua-deep-purple">
+                Resend code
+              </Text>
             </Text>
           </Pressable>
         </Pressable>

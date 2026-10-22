@@ -1,3 +1,4 @@
+import { useSignUp } from "@clerk/expo";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -8,16 +9,44 @@ import FormField from "@/components/FormField";
 import PrimaryButton from "@/components/PrimaryButton";
 import SocialAuthButtons from "@/components/SocialAuthButtons";
 import VerificationModal from "@/components/VerificationModal";
+import { showAuthError } from "@/lib/clerk";
 import { colors } from "@/theme";
 
 export default function SignUp() {
+  const { signUp, fetchStatus } = useSignUp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showVerification, setShowVerification] = useState(false);
 
-  const handleVerified = () => {
+  const isBusy = fetchStatus === "fetching";
+
+  // Step 1: create the account, then email a 6-digit code to verify it.
+  const handleSignUp = async () => {
+    if (isBusy) return;
+
+    const { error } = await signUp.password({ emailAddress: email.trim(), password });
+    if (showAuthError(error)) return;
+
+    const { error: sendError } = await signUp.verifications.sendEmailCode();
+    if (showAuthError(sendError)) return;
+
+    setShowVerification(true);
+  };
+
+  // Step 2: check the code. Once the session is active, the root layout
+  // swaps the auth screens for the home route.
+  const handleVerify = async (code: string) => {
+    const { error } = await signUp.verifications.verifyEmailCode({ code });
+    if (showAuthError(error)) return;
+
+    const { error: finalizeError } = await signUp.finalize();
+    if (showAuthError(finalizeError)) return;
+
     setShowVerification(false);
-    router.replace("/");
+  };
+
+  const handleResend = async () => {
+    showAuthError((await signUp.verifications.sendEmailCode()).error);
   };
 
   return (
@@ -49,7 +78,7 @@ export default function SignUp() {
         </View>
 
         <View className="mt-4">
-          <PrimaryButton title="Sign Up" onPress={() => setShowVerification(true)} />
+          <PrimaryButton title="Sign Up" onPress={handleSignUp} />
         </View>
 
         <View className="mt-5">
@@ -62,13 +91,17 @@ export default function SignUp() {
             <Text className="body-lg font-poppins-medium text-lingua-deep-purple">Log in</Text>
           </Pressable>
         </View>
+
+        {/* Invisible — Clerk mounts its bot-protection CAPTCHA here on Expo web */}
+        <View nativeID="clerk-captcha" />
       </View>
 
       <VerificationModal
         visible={showVerification}
         email={email}
         onClose={() => setShowVerification(false)}
-        onComplete={handleVerified}
+        onComplete={handleVerify}
+        onResend={handleResend}
       />
     </SafeAreaView>
   );

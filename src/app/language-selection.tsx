@@ -16,6 +16,7 @@ import LanguageCard from "@/components/LanguageCard";
 import PrimaryButton from "@/components/PrimaryButton";
 import { icons, images } from "@/constants/images";
 import { DEFAULT_LANGUAGE_CODE, languages } from "@/data/languages";
+import { useLanguageStore } from "@/store/languageStore";
 import { colors, fonts } from "@/theme";
 import type { LanguageCode } from "@/types/learning";
 
@@ -25,7 +26,12 @@ const EARTH_ASPECT_RATIO = 1140 / 760;
 export default function LanguageSelection() {
   const { width, height } = useWindowDimensions();
   const [query, setQuery] = useState("");
-  const [selectedCode, setSelectedCode] = useState<LanguageCode>(DEFAULT_LANGUAGE_CODE);
+  const savedLanguage = useLanguageStore((state) => state.selectedLanguage);
+  const setSelectedLanguage = useLanguageStore((state) => state.setSelectedLanguage);
+  // Start on the saved language, or the default if none is saved yet.
+  const [selectedCode, setSelectedCode] = useState<LanguageCode>(
+    savedLanguage ?? DEFAULT_LANGUAGE_CODE,
+  );
 
   // No search → popular languages. Searching → every language whose
   // English or native name matches.
@@ -43,8 +49,11 @@ export default function LanguageSelection() {
     else router.replace("/");
   };
 
-  // TODO: save `selectedCode` to the Zustand store once it exists.
-  const handleConfirm = () => goBack();
+  // Save the choice (persisted to AsyncStorage), then head home.
+  const handleConfirm = () => {
+    setSelectedLanguage(selectedCode);
+    goBack();
+  };
 
   // Earth fills the screen width, but never takes more than ~26% of the
   // screen height, so the language list keeps enough room on short phones.

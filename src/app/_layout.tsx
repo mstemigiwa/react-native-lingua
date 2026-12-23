@@ -7,6 +7,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
+import { useLanguageStore } from "@/store/languageStore";
 import { fontAssets } from "@/theme";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
@@ -15,13 +16,15 @@ if (!publishableKey) {
   throw new Error("Add EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY to your .env file");
 }
 
-// Keep the splash screen up until Poppins and the Clerk session are ready.
+// Keep the splash screen up until Poppins, the Clerk session and the saved
+// language (AsyncStorage) are ready.
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const { isLoaded, isSignedIn } = useAuth();
   const [fontsLoaded, fontError] = useFonts(fontAssets);
-  const isReady = isLoaded && (fontsLoaded || !!fontError);
+  const hasHydrated = useLanguageStore((state) => state.hasHydrated);
+  const isReady = isLoaded && hasHydrated && (fontsLoaded || !!fontError);
 
   useEffect(() => {
     if (isReady) {
@@ -33,8 +36,10 @@ function RootNavigator() {
     return null;
   }
 
-  // Signed-out users only see onboarding + auth; signed-in users only see home.
-  // When the session changes, Expo Router moves to the first allowed screen.
+  // Signed-out users only see onboarding + auth; signed-in users see home and
+  // language selection. When the session changes, Expo Router moves to the
+  // first allowed screen. Home itself redirects to language selection until a
+  // language is picked.
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!isSignedIn}>

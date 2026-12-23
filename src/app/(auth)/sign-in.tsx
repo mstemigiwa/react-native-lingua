@@ -10,6 +10,7 @@ import PrimaryButton from "@/components/PrimaryButton";
 import SocialAuthButtons from "@/components/SocialAuthButtons";
 import VerificationModal from "@/components/VerificationModal";
 import { showAuthError } from "@/lib/clerk";
+import { posthog } from "@/lib/posthog";
 import { colors } from "@/theme";
 
 export default function SignIn() {
@@ -24,11 +25,12 @@ export default function SignIn() {
     if (isBusy) return;
 
     const { error } = await signIn.create({ identifier: email.trim() });
-    if (showAuthError(error)) return;
+    if (showAuthError(error, { flow: "sign_in", method: "email_code", step: "start" })) return;
 
     const { error: sendError } = await signIn.emailCode.sendCode();
-    if (showAuthError(sendError)) return;
+    if (showAuthError(sendError, { flow: "sign_in", method: "email_code", step: "send_code" })) return;
 
+    posthog?.capture("verification_code_sent", { flow: "sign_in", is_resend: false });
     setShowVerification(true);
   };
 
@@ -36,21 +38,31 @@ export default function SignIn() {
   // swaps the auth screens for the home route.
   const handleVerify = async (code: string) => {
     const { error } = await signIn.emailCode.verifyCode({ code });
-    if (showAuthError(error)) return;
+    if (showAuthError(error, { flow: "sign_in", method: "email_code", step: "verify_code" })) return;
 
     if (signIn.status !== "complete") {
-      showAuthError({ message: "Sign-in needs another step that this app doesn't support yet." });
+      showAuthError(
+        {
+          message: "Sign-in needs another step that this app doesn't support yet.",
+          code: "unsupported_next_step",
+        },
+        { flow: "sign_in", method: "email_code", step: "verify_code" },
+      );
       return;
     }
 
     const { error: finalizeError } = await signIn.finalize();
-    if (showAuthError(finalizeError)) return;
+    if (showAuthError(finalizeError, { flow: "sign_in", method: "email_code", step: "finalize" })) return;
 
+    posthog?.capture("user_signed_in", { method: "email_code" });
     setShowVerification(false);
   };
 
   const handleResend = async () => {
-    showAuthError((await signIn.emailCode.sendCode()).error);
+    const { error } = await signIn.emailCode.sendCode();
+    if (showAuthError(error, { flow: "sign_in", method: "email_code", step: "resend_code" })) return;
+
+    posthog?.capture("verification_code_sent", { flow: "sign_in", is_resend: true });
   };
 
   return (

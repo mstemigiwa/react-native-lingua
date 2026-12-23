@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Link } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
+import { posthog } from "@/lib/posthog";
 import { useLanguageStore } from "@/store/languageStore";
 
 // Placeholder — the real Profile screen is built in a later feature.
@@ -14,6 +15,8 @@ export default function ProfileScreen() {
   // Sign out first (the root layout then leaves the tabs), then forget the
   // language so the next person to sign in picks their own.
   const handleSignOut = async () => {
+    // Captured first, while the event is still attributed to this user.
+    posthog?.capture("user_signed_out");
     await signOut();
     clearSelectedLanguage();
   };

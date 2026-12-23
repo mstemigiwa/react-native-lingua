@@ -16,6 +16,7 @@ import LanguageCard from "@/components/LanguageCard";
 import PrimaryButton from "@/components/PrimaryButton";
 import { icons, images } from "@/constants/images";
 import { DEFAULT_LANGUAGE_CODE, languages } from "@/data/languages";
+import { posthog } from "@/lib/posthog";
 import { useLanguageStore } from "@/store/languageStore";
 import { colors, fonts } from "@/theme";
 import type { LanguageCode } from "@/types/learning";
@@ -51,6 +52,12 @@ export default function LanguageSelection() {
 
   // Save the choice (persisted to AsyncStorage), then head home.
   const handleConfirm = () => {
+    if (selectedCode !== savedLanguage) {
+      posthog?.capture("language_selected", {
+        language_code: selectedCode,
+        previous_language_code: savedLanguage,
+      });
+    }
     setSelectedLanguage(selectedCode);
     goBack();
   };

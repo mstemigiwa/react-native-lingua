@@ -10,6 +10,7 @@ import { images } from "@/constants/images";
 import { getLanguageByCode } from "@/data/languages";
 import { currentLevel, dailyGoal, getCurrentLesson, getTodaysPlan, streakDays } from "@/data/progress";
 import { getUnitById } from "@/data/units";
+import { posthog } from "@/lib/posthog";
 import { useLanguageStore } from "@/store/languageStore";
 import { colors } from "@/theme";
 import type { PlanItemKind } from "@/types/learning";
@@ -102,7 +103,13 @@ export default function HomeScreen() {
               {currentLevel} • Unit {unitNumber}
             </Text>
             <Pressable
-              onPress={() => router.navigate("/learn")}
+              onPress={() => {
+                posthog?.capture("continue_learning_clicked", {
+                  language_code: language.code,
+                  unit_number: unitNumber,
+                });
+                router.navigate("/learn");
+              }}
               className="mt-3 self-start rounded-xl bg-white px-5 py-2 active:opacity-80"
             >
               <Text className="heading-4 text-lingua-deep-purple">Continue</Text>
@@ -122,7 +129,13 @@ export default function HomeScreen() {
             <PlanItemRow
               key={item.kind}
               item={item}
-              onPress={() => router.navigate(PLAN_ROUTES[item.kind])}
+              onPress={() => {
+                posthog?.capture("todays_plan_item_clicked", {
+                  item_kind: item.kind,
+                  language_code: language.code,
+                });
+                router.navigate(PLAN_ROUTES[item.kind]);
+              }}
             />
           ))}
         </View>
@@ -140,7 +153,10 @@ export default function HomeScreen() {
             <Image source={images.teacherAvatar} className="size-[88px] rounded-full bg-[#DDE8D2]" />
           </View>
           <Pressable
-            onPress={() => router.navigate("/ai-teacher")}
+            onPress={() => {
+              posthog?.capture("ai_video_call_clicked", { language_code: language.code });
+              router.navigate("/ai-teacher");
+            }}
             className="-ml-3 size-11 items-center justify-center rounded-full bg-[#6CC04A] active:opacity-80"
           >
             <SymbolView

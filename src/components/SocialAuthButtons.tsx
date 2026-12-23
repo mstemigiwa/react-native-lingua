@@ -8,6 +8,7 @@ import { Image, Platform, Pressable, Text, View } from "react-native";
 
 import { icons } from "@/constants/images";
 import { showAuthError } from "@/lib/clerk";
+import { posthog } from "@/lib/posthog";
 
 // Lets the in-app browser hand the OAuth result back to the app.
 WebBrowser.maybeCompleteAuthSession();
@@ -43,15 +44,27 @@ export default function SocialAuthButtons() {
       }
 
       const redirectUrl = makeRedirectUri({ scheme, path: "sso-callback" });
-      const { createdSessionId, setActive } = await startSSOFlow({
+      const { createdSessionId, setActive, signUp, authSessionResult } = await startSSOFlow({
         strategy,
         redirectUrl,
       });
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
+        // Clerk sets the session on `signUp` only when it created a new account.
+        const isNewUser = signUp?.createdSessionId === createdSessionId;
+        posthog?.capture(isNewUser ? "user_signed_up" : "user_signed_in", { method: strategy });
+      } else {
+        posthog?.capture("social_auth_incomplete", {
+          method: strategy,
+          result_type: authSessionResult?.type ?? "unknown",
+        });
       }
     } catch (error) {
-      showAuthError(error instanceof Error ? error : null);
+      showAuthError(error instanceof Error ? error : null, {
+        flow: "social",
+        method: strategy,
+        step: "sso",
+      });
     }
   };
 

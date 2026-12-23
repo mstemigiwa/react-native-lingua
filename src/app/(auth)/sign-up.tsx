@@ -10,6 +10,7 @@ import PrimaryButton from "@/components/PrimaryButton";
 import SocialAuthButtons from "@/components/SocialAuthButtons";
 import VerificationModal from "@/components/VerificationModal";
 import { showAuthError } from "@/lib/clerk";
+import { posthog } from "@/lib/posthog";
 import { colors } from "@/theme";
 
 export default function SignUp() {
@@ -25,11 +26,12 @@ export default function SignUp() {
     if (isBusy) return;
 
     const { error } = await signUp.password({ emailAddress: email.trim(), password });
-    if (showAuthError(error)) return;
+    if (showAuthError(error, { flow: "sign_up", method: "email_password", step: "create_account" })) return;
 
     const { error: sendError } = await signUp.verifications.sendEmailCode();
-    if (showAuthError(sendError)) return;
+    if (showAuthError(sendError, { flow: "sign_up", method: "email_password", step: "send_code" })) return;
 
+    posthog?.capture("verification_code_sent", { flow: "sign_up", is_resend: false });
     setShowVerification(true);
   };
 
@@ -37,16 +39,20 @@ export default function SignUp() {
   // swaps the auth screens for the home route.
   const handleVerify = async (code: string) => {
     const { error } = await signUp.verifications.verifyEmailCode({ code });
-    if (showAuthError(error)) return;
+    if (showAuthError(error, { flow: "sign_up", method: "email_password", step: "verify_code" })) return;
 
     const { error: finalizeError } = await signUp.finalize();
-    if (showAuthError(finalizeError)) return;
+    if (showAuthError(finalizeError, { flow: "sign_up", method: "email_password", step: "finalize" })) return;
 
+    posthog?.capture("user_signed_up", { method: "email_password" });
     setShowVerification(false);
   };
 
   const handleResend = async () => {
-    showAuthError((await signUp.verifications.sendEmailCode()).error);
+    const { error } = await signUp.verifications.sendEmailCode();
+    if (showAuthError(error, { flow: "sign_up", method: "email_password", step: "resend_code" })) return;
+
+    posthog?.capture("verification_code_sent", { flow: "sign_up", is_resend: true });
   };
 
   return (

@@ -1,12 +1,14 @@
 import "../global.css";
 
-import { ClerkProvider, useAuth } from "@clerk/expo";
+import { ClerkProvider, useAuth, useUser } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { PostHogProvider } from "posthog-react-native";
 import { useEffect } from "react";
 
+import { posthog } from "@/lib/posthog";
 import { useLanguageStore } from "@/store/languageStore";
 import { fontAssets } from "@/theme";
 
@@ -29,6 +31,7 @@ function RootNavigator() {
   useEffect(() => {
     if (isReady) {
       SplashScreen.hideAsync();
+      posthog?.logger.info("app ready");
     }
   }, [isReady]);
 
@@ -56,10 +59,61 @@ function RootNavigator() {
   );
 }
 
+// Keeps PostHog on the same person as Clerk. Following the session covers every
+// way in (password, SSO, restored session) and out (sign out, expiry).
+function PostHogIdentity() {
+  const { isLoaded, user } = useUser();
+  const userId = user?.id;
+  const email = user?.primaryEmailAddress?.emailAddress;
+  const name = user?.fullName;
+
+  useEffect(() => {
+    const client = posthog;
+    if (!client || !isLoaded) return;
+
+    // The stored ids can only be read once the client has loaded them.
+    void client.ready().then(() => {
+      if (userId) {
+        client.identify(userId, {
+          $set: { ...(email && { email }), ...(name && { name }) },
+        });
+        client.logger.info("signed-in session identified");
+      } else if (client.getDistinctId() !== client.getAnonymousId()) {
+        // Reset only after an identified user, so anonymous ids stay stable.
+        client.logger.info("signed-in session ended");
+        client.reset();
+      }
+    });
+  }, [isLoaded, userId, email, name]);
+
+  return null;
+}
+
 export default function RootLayout() {
-  return (
+  const pathname = usePathname();
+
+  // Expo Router screens are tracked by hand. Route params are left out.
+  useEffect(() => {
+    posthog?.screen(pathname);
+  }, [pathname]);
+
+  const app = (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+      <PostHogIdentity />
       <RootNavigator />
     </ClerkProvider>
+  );
+
+  if (!posthog) {
+    return app;
+  }
+
+  return (
+    <PostHogProvider
+      client={posthog}
+      autocapture={{ captureScreens: false, captureTouches: true }}
+    >
+      {app}
+    </PostHogProvider>
   );
 }

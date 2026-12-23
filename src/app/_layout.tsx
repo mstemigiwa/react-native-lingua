@@ -36,10 +36,10 @@ function RootNavigator() {
     return null;
   }
 
-  // Signed-out users only see onboarding + auth; signed-in users see home and
-  // language selection. When the session changes, Expo Router moves to the
-  // first allowed screen. Home itself redirects to language selection until a
-  // language is picked.
+  // Signed-out users only see onboarding + auth; signed-in users see the tabs
+  // and language selection. When the session changes, Expo Router moves to the
+  // first allowed screen. The tabs layout redirects to language selection until
+  // a language is picked.
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!isSignedIn}>
@@ -49,7 +49,7 @@ function RootNavigator() {
       </Stack.Protected>
 
       <Stack.Protected guard={!!isSignedIn}>
-        <Stack.Screen name="index" />
+        <Stack.Screen name="(tabs)" />
         <Stack.Screen name="language-selection" />
       </Stack.Protected>
     </Stack>

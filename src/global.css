@@ -110,3 +110,22 @@
 @utility card-soft {
   @apply rounded-2xl border border-[#EEF0F5] bg-background shadow-[0_2px_10px_rgba(13,19,43,0.04)];
 }
+
+/* Bottom tab bar — white sheet with rounded top corners */
+@utility tab-bar {
+  @apply rounded-t-3xl bg-background px-2 pt-2;
+}
+
+@utility tab-bar__row {
+  @apply flex-row items-center;
+}
+
+/* One tab — fixed height so the sliding circle always fits */
+@utility tab-bar__item {
+  @apply h-16 flex-1 items-center justify-center gap-1;
+}
+
+/* Inactive tab label */
+@utility tab-bar__label {
+  @apply font-poppins-medium text-[12px] leading-[16px] text-[#6B6F80];
+}

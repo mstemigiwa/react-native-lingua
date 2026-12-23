@@ -1,6 +1,6 @@
 import { useClerk } from "@clerk/expo";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Link, Redirect } from "expo-router";
+import { Link } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
 import { getLanguageByCode } from "@/data/languages";
@@ -25,12 +25,8 @@ export default function Index() {
     clearSelectedLanguage();
   };
 
-  // Users must pick a language before they can use home.
-  if (!selectedLanguage) {
-    return <Redirect href="/language-selection" />;
-  }
-
-  const language = getLanguageByCode(selectedLanguage);
+  // The tabs layout guarantees a language is picked before home renders.
+  const language = selectedLanguage ? getLanguageByCode(selectedLanguage) : undefined;
 
   // Once the session ends, the root layout sends the user back to onboarding.
   return (

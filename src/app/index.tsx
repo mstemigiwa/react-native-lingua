@@ -1,4 +1,5 @@
 import { useClerk } from "@clerk/expo";
+import { Link } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
 export default function Index() {
@@ -10,6 +11,12 @@ export default function Index() {
       <Text className="heading-1 text-center color-lingua-purple">
         Welcome to Lingua!
       </Text>
+
+      <Link href="/language-selection" asChild>
+        <Pressable className="rounded-2xl bg-lingua-deep-purple px-6 py-3">
+          <Text className="heading-4 text-white">Choose a language</Text>
+        </Pressable>
+      </Link>
 
       <Pressable
         onPress={() => signOut()}

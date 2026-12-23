@@ -105,3 +105,8 @@
 @utility card-outlined {
   @apply rounded-2xl border border-border bg-background;
 }
+
+/* Surfaces — white card with a hairline border and a soft drop shadow (list rows) */
+@utility card-soft {
+  @apply rounded-2xl border border-[#EEF0F5] bg-background shadow-[0_2px_10px_rgba(13,19,43,0.04)];
+}

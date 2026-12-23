@@ -129,3 +129,27 @@
 @utility tab-bar__label {
   @apply font-poppins-medium text-[12px] leading-[16px] text-[#6B6F80];
 }
+
+/* Today's plan row (Home) */
+@utility plan-row {
+  @apply flex-row items-center gap-4 py-2.5 active:opacity-70;
+}
+
+/* Rounded square behind the task icon */
+@utility plan-row__icon {
+  @apply size-[42px] items-center justify-center rounded-xl;
+}
+
+/* Done / to-do circle on the right */
+@utility plan-row__check {
+  @apply mr-3 size-6 items-center justify-center rounded-full;
+}
+
+/* Thin rounded progress bar; set the fill width inline */
+@utility progress-bar {
+  @apply h-2 overflow-hidden rounded-full bg-[#F7E2CC];
+}
+
+@utility progress-bar__fill {
+  @apply h-full rounded-full bg-[#F5913A];
+}

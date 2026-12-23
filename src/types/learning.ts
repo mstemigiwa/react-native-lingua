@@ -10,6 +10,7 @@ export type Language = {
   flag: string; // emoji flag
   learners: string; // display label, e.g. "28.4M"
   isPopular: boolean;
+  greeting: string; // "hello" in this language, used on Home: "Hola, Alex!"
 };
 
 export type Unit = {
@@ -68,4 +69,14 @@ export type Lesson = {
   phrases: Phrase[];
   activities: Activity[];
   aiTeacher: AITeacherPrompt;
+};
+
+// One task in the Home screen's "Today's plan" list.
+export type PlanItemKind = "lesson" | "conversation" | "words";
+
+export type PlanItem = {
+  kind: PlanItemKind;
+  title: string;
+  subtitle: string;
+  isDone: boolean;
 };

@@ -4,6 +4,11 @@
 
 @import "nativewind/theme";
 
+/* 1rem = 16px (NativeWind defaults to 14px), so text-base = 16, p-4 = 16 — matches the design. */
+:root {
+  font-size: 16px;
+}
+
 /*
  * Lingua design tokens.
  * Keep in sync with src/theme/*.ts (used where className isn't supported).
@@ -36,23 +41,24 @@
   --font-poppins-semibold: "Poppins-SemiBold";
   --font-poppins-bold: "Poppins-Bold";
 
-  /* Type scale — line heights in px (size × ratio from the design) */
+  /* Type scale — line heights are unitless ratios: px values compile to bare
+   * numbers, which React Native then treats as a multiplier (38.4 × 32px). */
   --text-h1: 32px;
-  --text-h1--line-height: 38.4px; /* 1.2 */
+  --text-h1--line-height: 1.2;
   --text-h2: 24px;
-  --text-h2--line-height: 31.2px; /* 1.3 */
+  --text-h2--line-height: 1.3;
   --text-h3: 20px;
-  --text-h3--line-height: 26px; /* 1.3 */
+  --text-h3--line-height: 1.3;
   --text-h4: 16px;
-  --text-h4--line-height: 22.4px; /* 1.4 */
+  --text-h4--line-height: 1.4;
   --text-body-lg: 16px;
-  --text-body-lg--line-height: 25.6px; /* 1.6 */
+  --text-body-lg--line-height: 1.6;
   --text-body-md: 14px;
-  --text-body-md--line-height: 22.4px; /* 1.6 */
+  --text-body-md--line-height: 1.6;
   --text-body-sm: 13px;
-  --text-body-sm--line-height: 20.8px; /* 1.6 */
+  --text-body-sm--line-height: 1.6;
   --text-caption: 11px;
-  --text-caption--line-height: 15.4px; /* 1.4 */
+  --text-caption--line-height: 1.4;
 }
 
 /* Typography — Page / Screen title */
@@ -93,4 +99,57 @@
 /* Labels, meta text */
 @utility caption {
   @apply font-poppins text-caption;
+}
+
+/* Surfaces — white card with a hairline border (inputs, social buttons) */
+@utility card-outlined {
+  @apply rounded-2xl border border-border bg-background;
+}
+
+/* Surfaces — white card with a hairline border and a soft drop shadow (list rows) */
+@utility card-soft {
+  @apply rounded-2xl border border-[#EEF0F5] bg-background shadow-[0_2px_10px_rgba(13,19,43,0.04)];
+}
+
+/* Bottom tab bar — white sheet with rounded top corners */
+@utility tab-bar {
+  @apply rounded-t-3xl bg-background px-2 pt-2;
+}
+
+@utility tab-bar__row {
+  @apply flex-row items-center;
+}
+
+/* One tab — fixed height so the sliding circle always fits */
+@utility tab-bar__item {
+  @apply h-16 flex-1 items-center justify-center gap-1;
+}
+
+/* Inactive tab label */
+@utility tab-bar__label {
+  @apply font-poppins-medium text-[12px] leading-[16px] text-[#6B6F80];
+}
+
+/* Today's plan row (Home) */
+@utility plan-row {
+  @apply flex-row items-center gap-4 py-2.5 active:opacity-70;
+}
+
+/* Rounded square behind the task icon */
+@utility plan-row__icon {
+  @apply size-[42px] items-center justify-center rounded-xl;
+}
+
+/* Done / to-do circle on the right */
+@utility plan-row__check {
+  @apply mr-3 size-6 items-center justify-center rounded-full;
+}
+
+/* Thin rounded progress bar; set the fill width inline */
+@utility progress-bar {
+  @apply h-2 overflow-hidden rounded-full bg-[#F7E2CC];
+}
+
+@utility progress-bar__fill {
+  @apply h-full rounded-full bg-[#F5913A];
 }

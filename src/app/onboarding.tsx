@@ -1,7 +1,9 @@
+import { router } from "expo-router";
 import { Image, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { images } from "@/constants/images";
+import { posthog } from "@/lib/posthog";
 import { colors } from "@/theme";
 
 // The illustration is laid out on a 375×340 stage (the design's iPhone width),
@@ -89,7 +91,12 @@ export default function Onboarding() {
 
       {/* CTA */}
       <View className="px-6 pb-2.5">
-        <Pressable className="h-[62px] flex-row items-center justify-center rounded-[18px] bg-lingua-deep-purple active:opacity-90">
+        <Pressable
+          onPress={() => {
+            posthog?.capture("get_started_clicked");
+            router.push("/sign-up");
+          }}
+          className="h-[62px] flex-row items-center justify-center rounded-[18px] bg-lingua-deep-purple active:opacity-90">
           <Text className="font-poppins-semibold text-[17px] text-white">
             Get Started
           </Text>

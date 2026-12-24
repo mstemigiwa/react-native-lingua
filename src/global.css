@@ -153,3 +153,139 @@
 @utility progress-bar__fill {
   @apply h-full rounded-full bg-[#F5913A];
 }
+
+/* Learn screen — hero image with the lesson title over it */
+@utility lesson-hero {
+  @apply overflow-hidden bg-surface;
+}
+
+/* White fade at the top of the hero so the header stays readable */
+@utility lesson-hero__fade {
+  @apply absolute inset-x-0 top-0 h-[62%] bg-[linear-gradient(180deg,#FFFFFF_0%,rgba(255,255,255,0.88)_45%,rgba(255,255,255,0)_100%)];
+}
+
+@utility lesson-hero__header {
+  @apply flex-row items-start px-6;
+}
+
+/* Lessons / Practice switch that overlaps the bottom of the hero */
+@utility lesson-tabs {
+  @apply mx-3.5 h-[56px] flex-row rounded-3xl bg-[#F3F1F9]/95;
+}
+
+@utility lesson-tabs__item {
+  @apply flex-1 items-center justify-center rounded-3xl;
+}
+
+@utility lesson-tabs__item--active {
+  @apply bg-background shadow-[0_4px_14px_rgba(91,59,246,0.10)];
+}
+
+/* Purple bar under the active tab label */
+@utility lesson-tabs__indicator {
+  @apply absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-lingua-deep-purple;
+}
+
+/* One lesson row in the list */
+@utility lesson-card {
+  @apply flex-row items-center rounded-2xl border border-[#ECEDF3] bg-background px-5 py-4 shadow-[0_2px_10px_rgba(13,19,43,0.04)] active:opacity-80;
+}
+
+/* Selected lesson — soft purple fill and outline */
+@utility lesson-card--active {
+  @apply border-[1.5px] border-[#8E72F8] bg-[#F5F2FF];
+}
+
+@utility lesson-card__label {
+  @apply font-poppins text-[13px] leading-[20px] text-text-secondary;
+}
+
+@utility lesson-card__title {
+  @apply mt-0.5 font-poppins-medium text-[15px] leading-[22px] text-text-primary;
+}
+
+@utility lesson-card__meta {
+  @apply mt-0.5 font-poppins text-[12px] leading-[18px] text-text-secondary;
+}
+
+/* Audio lesson — round icon buttons in the header */
+@utility audio-lesson__header-button {
+  @apply size-9 items-center justify-center rounded-full border border-[#E9EAF0] bg-background active:opacity-70;
+}
+
+/* Area behind the teacher: blurred lesson picture with rounded top corners */
+@utility audio-lesson__stage {
+  @apply mx-1 flex-1 overflow-hidden rounded-t-[20px] bg-[#D9D3CC];
+}
+
+/* Fades the stage into the page behind the feedback card */
+@utility audio-lesson__fade {
+  @apply absolute inset-x-0 bottom-0 h-[42%] bg-[linear-gradient(180deg,rgba(244,244,248,0)_0%,rgba(244,244,248,0.85)_45%,#F4F4F8_100%)];
+}
+
+/* "You" tile in the top-right corner (audio only — shows the learner's avatar) */
+@utility audio-lesson__self-tile {
+  @apply absolute right-3.5 top-4 h-[150px] w-[100px] overflow-hidden rounded-2xl border-2 border-white bg-[#E9E5FF];
+}
+
+/* Small pill with the lesson's language and title */
+@utility audio-lesson__lesson-pill {
+  @apply absolute left-3.5 top-4 max-w-[58%] flex-row items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5;
+}
+
+/* Teacher's speech bubble */
+@utility teacher-bubble {
+  @apply mx-16 flex-row items-center rounded-[14px] bg-background py-4 pl-5 pr-4 shadow-[0_6px_20px_rgba(13,19,43,0.12)];
+}
+
+/* Tail on the bubble's bottom-right edge */
+@utility teacher-bubble__tail {
+  @apply absolute -bottom-1.5 right-10 size-4 rotate-45 bg-background;
+}
+
+@utility teacher-bubble__text {
+  @apply font-poppins text-[17px] leading-[30px] text-text-primary;
+}
+
+/* Mic / subtitles / end call buttons */
+@utility call-control {
+  @apply w-[60px] items-center;
+}
+
+@utility call-control__button {
+  @apply size-[60px] items-center justify-center rounded-full bg-background shadow-[0_4px_12px_rgba(13,19,43,0.10)] active:opacity-80;
+}
+
+/* A control that's switched off */
+@utility call-control__button--off {
+  @apply bg-white/35;
+}
+
+@utility call-control__button--end {
+  @apply bg-[#EA4B3E];
+}
+
+@utility call-control__label {
+  @apply mt-2 font-poppins-medium text-[13px] leading-[18px] text-white;
+}
+
+/* Lesson feedback card */
+@utility feedback-card {
+  @apply mx-3.5 rounded-[18px] bg-background shadow-[0_4px_18px_rgba(13,19,43,0.06)];
+}
+
+@utility feedback-card__stat {
+  @apply justify-center gap-2.5 py-2 pl-6;
+}
+
+@utility feedback-card__skill {
+  @apply font-poppins-medium text-[15px] leading-[22px] text-text-primary;
+}
+
+@utility feedback-card__rating {
+  @apply font-poppins-medium text-[15px] leading-[22px];
+}
+
+@utility feedback-card__divider {
+  @apply w-px bg-[#E6E7EE];
+}

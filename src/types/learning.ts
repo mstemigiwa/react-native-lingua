@@ -11,6 +11,7 @@ export type Language = {
   learners: string; // display label, e.g. "28.4M"
   isPopular: boolean;
   greeting: string; // "hello" in this language, used on Home: "Hola, Alex!"
+  praise: string; // "well done" in this language, said by the AI teacher
 };
 
 export type Unit = {
@@ -20,6 +21,12 @@ export type Unit = {
   title: string;
   description: string;
 };
+
+// Which picture a lesson uses — see `lessonImages` in src/constants/images.ts.
+export type LessonImage = "greetings" | "dailyLife" | "cafe" | "directions" | "shopping" | "family" | "numbers";
+
+// Where the learner is with a lesson (mock data for now — see src/data/progress.ts).
+export type LessonStatus = "completed" | "in-progress" | "not-started";
 
 // How the lesson is delivered.
 export type LessonType = "audio" | "video" | "chat" | "vocabulary";
@@ -63,6 +70,7 @@ export type Lesson = {
   description: string;
   goal: string; // what the learner can do after the lesson
   type: LessonType;
+  image: LessonImage;
   durationMinutes: number;
   xp: number;
   vocabulary: VocabularyItem[];

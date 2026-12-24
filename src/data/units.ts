@@ -34,6 +34,54 @@ export const units: Unit[] = [
     title: "First Steps",
     description: "Basic greetings and simple introductions.",
   },
+
+  // Korean
+  {
+    id: "ko-unit-1",
+    languageCode: "ko",
+    order: 1,
+    title: "First Steps",
+    description: "Say hello, talk about your day and order a drink.",
+  },
+  {
+    id: "ko-unit-2",
+    languageCode: "ko",
+    order: 2,
+    title: "Out and About",
+    description: "Find your way, go shopping and talk about family.",
+  },
+
+  // German
+  {
+    id: "de-unit-1",
+    languageCode: "de",
+    order: 1,
+    title: "First Steps",
+    description: "Say hello, talk about your day and order a drink.",
+  },
+  {
+    id: "de-unit-2",
+    languageCode: "de",
+    order: 2,
+    title: "Out and About",
+    description: "Find your way, go shopping and talk about family.",
+  },
+
+  // Chinese
+  {
+    id: "zh-unit-1",
+    languageCode: "zh",
+    order: 1,
+    title: "First Steps",
+    description: "Say hello, talk about your day and order a drink.",
+  },
+  {
+    id: "zh-unit-2",
+    languageCode: "zh",
+    order: 2,
+    title: "Out and About",
+    description: "Find your way, go shopping and talk about family.",
+  },
 ];
 
 export function getUnitsByLanguage(languageCode: LanguageCode): Unit[] {

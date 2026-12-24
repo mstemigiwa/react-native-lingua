@@ -1,3 +1,7 @@
+import type { ImageSourcePropType } from "react-native";
+
+import type { LessonImage } from "@/types/learning";
+
 // All app images live here — use them as `images.mascotLogo` etc.
 export const images = {
   mascotLogo: require("@/assets/images/moscot-logo.png"),
@@ -24,4 +28,20 @@ export const icons = {
   eye: require("@/assets/images/icons/eye.png"),
   eyeOff: require("@/assets/images/icons/eye-off.png"),
   sparkle: require("@/assets/images/icons/sparkle.png"),
+};
+
+// Unsplash photo URL, cropped to the size the Learn screen needs.
+const unsplash = (photoId: string) => ({
+  uri: `https://images.unsplash.com/photo-${photoId}?w=900&h=700&fit=crop`,
+});
+
+// One picture per lesson topic. Placeholders until we have our own illustrations.
+export const lessonImages: Record<LessonImage, ImageSourcePropType> = {
+  greetings: unsplash("1521791136064-7986c2920216"),
+  dailyLife: unsplash("1506126613408-eca07ce68773"),
+  cafe: unsplash("1501339847302-ac426a4a7cbb"),
+  directions: unsplash("1524661135-423995f22d0b"),
+  shopping: unsplash("1483985988355-763728e1935b"),
+  family: unsplash("1511895426328-dc8714191300"),
+  numbers: unsplash("1509228468518-180dd4864904"),
 };

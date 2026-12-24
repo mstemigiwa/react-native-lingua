@@ -9,13 +9,10 @@ export type TeacherLine = {
   translation?: string; // shown only while subtitles are on
 };
 
-export type SessionStatus = "connecting" | "online" | "muted" | "complete";
-
 // Mock lesson feedback until real AI scoring is wired up.
 export type FeedbackScore = { skill: string; rating: string; color: string };
 
-// How long the mock "connecting" state lasts, and how long each teacher line stays up.
-const CONNECT_DELAY_MS = 1500;
+// How long each teacher line stays up.
 const LINE_DURATION_MS = 4500;
 
 // Opening line, then each phrase followed by a word of praise.
@@ -31,36 +28,31 @@ function buildTeacherScript(lesson: Lesson, praise: string): TeacherLine[] {
   ];
 }
 
-// Runs a mock audio lesson from the hardcoded lesson data. The real version will
-// stream audio from the AI teacher (Stream + Vision Agents); the screen won't change.
-export function useAudioLesson(lesson: Lesson | undefined, praise: string) {
+// Plays the teacher's lines from the hardcoded lesson data while the Stream call
+// is live. The AI teacher (Vision Agents) will replace this script later; the
+// screen won't change.
+export function useAudioLesson(
+  lesson: Lesson | undefined,
+  praise: string,
+  call: { isLive: boolean; isMicOn: boolean },
+) {
   const script = useMemo(() => (lesson ? buildTeacherScript(lesson, praise) : []), [lesson, praise]);
 
-  const [isConnected, setIsConnected] = useState(false);
   const [lineIndex, setLineIndex] = useState(0);
-  const [isMicOn, setIsMicOn] = useState(true);
-  const [isSpeakerOn, setIsSpeakerOn] = useState(true);
+  const [hasStarted, setHasStarted] = useState(false);
   const [isSubtitlesOn, setIsSubtitlesOn] = useState(true);
 
   const isComplete = script.length > 0 && lineIndex >= script.length - 1;
 
-  // Pretend to connect to the teacher.
-  useEffect(() => {
-    const timer = setTimeout(() => setIsConnected(true), CONNECT_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, []);
+  // The first time the call goes live, the teacher starts talking.
+  if (call.isLive && !hasStarted) setHasStarted(true);
 
-  // While the learner's mic is on, the teacher moves on to the next line.
+  // While the call is live and the learner's mic is on, move on to the next line.
   useEffect(() => {
-    if (!isConnected || !isMicOn || isComplete) return;
+    if (!call.isLive || !call.isMicOn || isComplete) return;
     const timer = setTimeout(() => setLineIndex((index) => index + 1), LINE_DURATION_MS);
     return () => clearTimeout(timer);
-  }, [isConnected, isMicOn, isComplete, lineIndex]);
-
-  let status: SessionStatus = "online";
-  if (!isConnected) status = "connecting";
-  else if (isComplete) status = "complete";
-  else if (!isMicOn) status = "muted";
+  }, [call.isLive, call.isMicOn, isComplete, lineIndex]);
 
   const feedback: FeedbackScore[] = [
     { skill: "Speaking", rating: "Excellent", color: "#56C22D" },
@@ -69,15 +61,11 @@ export function useAudioLesson(lesson: Lesson | undefined, praise: string) {
   ];
 
   return {
-    status,
-    currentLine: isConnected ? script[lineIndex] : undefined,
-    linesHeard: isConnected ? lineIndex + 1 : 0,
+    currentLine: hasStarted ? script[lineIndex] : undefined,
+    linesHeard: hasStarted ? lineIndex + 1 : 0,
+    isComplete: hasStarted && isComplete,
     feedback,
-    isMicOn,
-    isSpeakerOn,
     isSubtitlesOn,
-    toggleMic: () => setIsMicOn((value) => !value),
-    toggleSpeaker: () => setIsSpeakerOn((value) => !value),
     toggleSubtitles: () => setIsSubtitlesOn((value) => !value),
   };
 }

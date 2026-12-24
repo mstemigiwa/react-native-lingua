@@ -8,6 +8,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { PostHogProvider } from "posthog-react-native";
 import { useEffect } from "react";
 
+import { StreamVideoProvider } from "@/components/StreamVideoProvider";
 import { posthog } from "@/lib/posthog";
 import { useLanguageStore } from "@/store/languageStore";
 import { fontAssets } from "@/theme";
@@ -100,7 +101,10 @@ export default function RootLayout() {
   const app = (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <PostHogIdentity />
-      <RootNavigator />
+      {/* One Stream client for the signed-in user, shared by every screen */}
+      <StreamVideoProvider>
+        <RootNavigator />
+      </StreamVideoProvider>
     </ClerkProvider>
   );
 

@@ -2,24 +2,41 @@ import { useUser } from "@clerk/expo";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { Image, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { icons, images, lessonImages } from "@/constants/images";
 import { getLanguageByCode } from "@/data/languages";
 import { getLessonById } from "@/data/lessons";
 import { streakDays } from "@/data/progress";
-import { useAudioLesson, type SessionStatus } from "@/hooks/useAudioLesson";
+import { useAudioLesson } from "@/hooks/useAudioLesson";
+import { useLessonCall, type CallStatus } from "@/hooks/useLessonCall";
+import { useTeacherAgent, type AgentStatus } from "@/hooks/useTeacherAgent";
 import { posthog } from "@/lib/posthog";
 import { colors } from "@/theme";
 
-// Label + dot color under "AI Teacher" for each session state.
+// Label + dot color under "AI Teacher" for each call state, plus "complete"
+// once the teacher has finished the lesson script.
+type ScreenStatus = CallStatus | "complete";
+
 const STATUS_LABELS = {
+  idle: { label: "Ready to call", dotClass: "bg-text-secondary" },
+  loading: { label: "Setting up…", dotClass: "bg-warning" },
   connecting: { label: "Connecting…", dotClass: "bg-warning" },
-  online: { label: "Online", dotClass: "bg-success" },
+  joined: { label: "Live", dotClass: "bg-success" },
   muted: { label: "Mic muted", dotClass: "bg-success" },
+  ended: { label: "Call ended", dotClass: "bg-text-secondary" },
+  error: { label: "Couldn't connect", dotClass: "bg-error" },
   complete: { label: "Lesson complete", dotClass: "bg-lingua-deep-purple" },
-} satisfies Record<SessionStatus, { label: string; dotClass: string }>;
+} satisfies Record<ScreenStatus, { label: string; dotClass: string }>;
+
+// Label + dot color for the AI teacher's own connection (separate from the call).
+const AGENT_STATUS_LABELS = {
+  idle: { label: "Teacher offline", dotClass: "bg-text-secondary" },
+  connecting: { label: "Teacher joining…", dotClass: "bg-warning" },
+  connected: { label: "Teacher connected", dotClass: "bg-success" },
+  failed: { label: "Teacher unavailable", dotClass: "bg-error" },
+} satisfies Record<AgentStatus, { label: string; dotClass: string }>;
 
 const ICON_COLOR = "#1B2147";
 
@@ -27,28 +44,43 @@ type CallControlProps = {
   label: string;
   icon: SymbolViewProps["name"];
   isOn?: boolean;
-  variant?: "default" | "end";
+  variant?: "default" | "end" | "start";
+  disabled?: boolean;
   onPress: () => void;
 };
 
 // One round button + label in the row of call controls.
-function CallControl({ label, icon, isOn = true, variant = "default", onPress }: CallControlProps) {
+function CallControl({ label, icon, isOn = true, variant = "default", disabled = false, onPress }: CallControlProps) {
+  const isAction = variant !== "default";
   const buttonClass =
-    variant === "end" ? "call-control__button--end" : isOn ? "" : "call-control__button--off";
-  const iconColor = variant === "end" || !isOn ? "#FFFFFF" : ICON_COLOR;
+    variant === "end"
+      ? "call-control__button--end"
+      : variant === "start"
+        ? "call-control__button--start"
+        : isOn
+          ? ""
+          : "call-control__button--off";
+  const iconColor = isAction || !isOn ? "#FFFFFF" : ICON_COLOR;
 
   return (
     <View className="call-control">
       <Pressable
         onPress={onPress}
-        accessibilityRole={variant === "end" ? "button" : "switch"}
+        disabled={disabled}
+        accessibilityRole={isAction ? "button" : "switch"}
         accessibilityLabel={label}
-        accessibilityState={variant === "end" ? undefined : { checked: isOn }}
-        className={`call-control__button ${buttonClass}`}
+        accessibilityState={isAction ? { disabled } : { checked: isOn, disabled }}
+        className={`call-control__button ${buttonClass} ${disabled ? "opacity-50" : ""}`}
       >
         <SymbolView name={icon} size={26} tintColor={iconColor} />
       </Pressable>
-      <Text className="call-control__label">{label}</Text>
+      {/* Soft shadow keeps the white label readable on a light stage */}
+      <Text
+        className="call-control__label"
+        style={{ textShadowColor: "rgba(13,19,43,0.35)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }}
+      >
+        {label}
+      </Text>
     </View>
   );
 }
@@ -56,20 +88,41 @@ function CallControl({ label, icon, isOn = true, variant = "default", onPress }:
 export default function AudioLessonScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
   const { user } = useUser();
+  const { width: screenWidth } = useWindowDimensions();
+  const mascotSize = screenWidth * 0.76;
 
   const lesson = getLessonById(lessonId);
   const language = lesson ? getLanguageByCode(lesson.languageCode) : undefined;
-  const session = useAudioLesson(lesson, language?.praise ?? "Great job!");
+  const call = useLessonCall(lesson);
+  const agent = useTeacherAgent(call.activeCall);
+  const isLive = call.status === "joined" || call.status === "muted";
+  // The lesson script only runs once the AI teacher is actually in the call.
+  const isTeaching = isLive && agent.status === "connected";
+  const session = useAudioLesson(lesson, language?.praise ?? "Great job!", {
+    isLive: isTeaching,
+    isMicOn: call.isMicOn,
+  });
 
+  const trackLessonEnded = () => {
+    if (!lesson) return;
+    posthog?.capture("audio_lesson_ended", {
+      lesson_id: lesson.id,
+      language_code: lesson.languageCode,
+      lines_heard: session.linesHeard,
+      completed: session.isComplete,
+    });
+  };
+
+  // End Call ends the call for everyone but stays on the screen, so the learner
+  // can start a new one.
+  const endCall = () => {
+    trackLessonEnded();
+    void call.endCall();
+  };
+
+  // Back leaves the lesson (the call hangs up when the screen closes).
   const leaveLesson = () => {
-    if (lesson) {
-      posthog?.capture("audio_lesson_ended", {
-        lesson_id: lesson.id,
-        language_code: lesson.languageCode,
-        lines_heard: session.linesHeard,
-        completed: session.status === "complete",
-      });
-    }
+    if (call.isActive) trackLessonEnded();
     if (router.canGoBack()) router.back();
     else router.replace("/learn");
   };
@@ -85,8 +138,29 @@ export default function AudioLessonScreen() {
     );
   }
 
-  const status = STATUS_LABELS[session.status];
-  const line = session.currentLine;
+  const screenStatus: ScreenStatus = isLive && session.isComplete ? "complete" : call.status;
+  const status = STATUS_LABELS[screenStatus];
+  const agentStatus = AGENT_STATUS_LABELS[agent.status];
+  // Show the teacher's line only while the teacher is live in the call.
+  const line = isTeaching ? session.currentLine : undefined;
+  const learnerName = user?.firstName ?? user?.fullName ?? "You";
+
+  // What the speech bubble says when the teacher isn't talking.
+  const bubbleMessages: Record<CallStatus, string> = {
+    idle: `Tap Start Call to begin your ${language?.name ?? ""} lesson.`,
+    loading: "Setting up your lesson…",
+    connecting: "Connecting to your teacher…",
+    joined:
+      agent.status === "failed"
+        ? (agent.errorMessage ?? "Your teacher couldn't join.")
+        : "Waiting for your teacher to join…",
+    muted: "Your mic is muted. Unmute to keep going.",
+    ended: "Call ended. Tap Start Call to practise again.",
+    error: call.errorMessage ?? "Something went wrong.",
+  };
+  const isWaiting =
+    call.status === "loading" || call.status === "connecting" || (isLive && agent.status === "connecting");
+  const isBubbleError = call.status === "error" || (isLive && agent.status === "failed");
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.background }}>
@@ -102,7 +176,10 @@ export default function AudioLessonScreen() {
           <Text className="font-poppins-semibold text-[19px] leading-[26px] text-text-primary">AI Teacher</Text>
           <View className="mt-0.5 flex-row items-center gap-2">
             <View className={`size-2.5 rounded-full ${status.dotClass}`} />
-            <Text className="body-md text-text-secondary">{status.label}</Text>
+            <Text className="body-md text-text-secondary">
+              {status.label}
+              {isLive && call.participantCount > 0 ? ` · ${call.participantCount} in call` : ""}
+            </Text>
           </View>
         </View>
 
@@ -132,19 +209,22 @@ export default function AudioLessonScreen() {
       <View className="audio-lesson__stage">
         <Image
           source={lessonImages[lesson.image]}
-          blurRadius={18}
+          blurRadius={24}
           resizeMode="cover"
           className="absolute inset-0 size-full"
         />
-        <View className="absolute inset-0 bg-black/10" />
+        {/* Lightens the photo so the stage reads soft and airy like the design */}
+        <View className="absolute inset-0 bg-[#EDE6DD]/55" />
         <View className="audio-lesson__fade" />
 
         {/* Teacher preview (audio only — the mascot stands in for the AI teacher) */}
         <View className="min-h-[180px] flex-1">
+          {/* Square sized from the screen width (dynamic, so an inline style).
+              Its cropped bottom edge tucks behind the speech bubble. */}
           <Image
-            source={images.mascotWelcome}
+            source={images.mascotAuth}
             resizeMode="contain"
-            className="absolute -left-6 top-6 aspect-square h-[110%]"
+            style={{ position: "absolute", left: 12, bottom: -72, width: mascotSize, height: mascotSize }}
             accessibilityLabel="Your AI teacher"
           />
 
@@ -152,6 +232,14 @@ export default function AudioLessonScreen() {
             <Text className="text-[13px]">{language?.flag}</Text>
             <Text numberOfLines={1} className="shrink font-poppins-medium text-[12px] text-text-primary">
               {language?.name} · {lesson.title}
+            </Text>
+          </View>
+
+          {/* The AI teacher's own connection: idle, joining, connected or failed */}
+          <View className="audio-lesson__lesson-pill audio-lesson__agent-pill" accessibilityLabel={agentStatus.label}>
+            <View className={`size-2 rounded-full ${agentStatus.dotClass}`} />
+            <Text numberOfLines={1} className="shrink font-poppins-medium text-[12px] text-text-primary">
+              {agentStatus.label}
             </Text>
           </View>
 
@@ -164,7 +252,13 @@ export default function AudioLessonScreen() {
                 <Text className="heading-2 text-lingua-deep-purple">{user?.firstName?.[0] ?? "You"}</Text>
               </View>
             )}
-            {!session.isMicOn && (
+            {/* Who's on the call: the signed-in learner */}
+            <View className="audio-lesson__self-name">
+              <Text numberOfLines={1} className="font-poppins-medium text-[11px] text-white">
+                {learnerName}
+              </Text>
+            </View>
+            {isLive && !call.isMicOn && (
               <View className="absolute bottom-2 right-2 size-6 items-center justify-center rounded-full bg-[#EA4B3E]">
                 <SymbolView
                   name={{ ios: "mic.slash.fill", android: "mic_off", web: "mic_off" }}
@@ -189,18 +283,25 @@ export default function AudioLessonScreen() {
                 )}
               </>
             ) : (
-              <Text className="teacher-bubble__text text-text-secondary">Connecting to your teacher…</Text>
+              <View className="flex-row items-center gap-2.5">
+                {isWaiting && <ActivityIndicator size="small" color={colors.linguaPurple} />}
+                <Text
+                  className={`teacher-bubble__text flex-1 ${isBubbleError ? "text-error" : "text-text-secondary"}`}
+                >
+                  {bubbleMessages[call.status]}
+                </Text>
+              </View>
             )}
           </View>
           <View className="ml-3">
             <SymbolView
               name={
-                session.isSpeakerOn
+                call.isSpeakerOn
                   ? { ios: "speaker.wave.2.fill", android: "volume_up", web: "volume_up" }
                   : { ios: "speaker.slash.fill", android: "volume_off", web: "volume_off" }
               }
               size={24}
-              tintColor={session.isSpeakerOn ? colors.linguaPurple : colors.textSecondary}
+              tintColor={call.isSpeakerOn ? colors.linguaPurple : colors.textSecondary}
             />
           </View>
         </View>
@@ -210,22 +311,23 @@ export default function AudioLessonScreen() {
           <CallControl
             label="Speaker"
             icon={
-              session.isSpeakerOn
+              call.isSpeakerOn
                 ? { ios: "speaker.wave.2.fill", android: "volume_up", web: "volume_up" }
                 : { ios: "speaker.slash.fill", android: "volume_off", web: "volume_off" }
             }
-            isOn={session.isSpeakerOn}
-            onPress={session.toggleSpeaker}
+            isOn={call.isSpeakerOn}
+            onPress={call.toggleSpeaker}
           />
           <CallControl
             label="Mic"
             icon={
-              session.isMicOn
+              call.isMicOn
                 ? { ios: "mic", android: "mic", web: "mic" }
                 : { ios: "mic.slash", android: "mic_off", web: "mic_off" }
             }
-            isOn={session.isMicOn}
-            onPress={session.toggleMic}
+            isOn={call.isMicOn}
+            disabled={!isLive}
+            onPress={call.toggleMic}
           />
           <CallControl
             label="Subtitles"
@@ -233,12 +335,22 @@ export default function AudioLessonScreen() {
             isOn={session.isSubtitlesOn}
             onPress={session.toggleSubtitles}
           />
-          <CallControl
-            label="End Call"
-            icon={{ ios: "phone.down.fill", android: "call_end", web: "call_end" }}
-            variant="end"
-            onPress={leaveLesson}
-          />
+          {/* While a call is on, this ends it; otherwise it starts (or retries) one */}
+          {call.isActive ? (
+            <CallControl
+              label="End Call"
+              icon={{ ios: "phone.down.fill", android: "call_end", web: "call_end" }}
+              variant="end"
+              onPress={endCall}
+            />
+          ) : (
+            <CallControl
+              label={call.status === "error" ? "Retry" : "Start Call"}
+              icon={{ ios: "phone.fill", android: "call", web: "call" }}
+              variant="start"
+              onPress={call.startCall}
+            />
+          )}
         </View>
 
         {/* Lesson feedback + goal */}

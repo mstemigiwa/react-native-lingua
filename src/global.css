@@ -229,8 +229,18 @@
 }
 
 /* Small pill with the lesson's language and title */
+/* Learner's name over the bottom of their tile */
+@utility audio-lesson__self-name {
+  @apply absolute bottom-2 left-2 max-w-[60px] rounded-full bg-black/45 px-2 py-0.5;
+}
+
 @utility audio-lesson__lesson-pill {
   @apply absolute left-3.5 top-4 max-w-[58%] flex-row items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5;
+}
+
+/* Second pill, under the lesson pill: the AI teacher's connection status */
+@utility audio-lesson__agent-pill {
+  @apply top-[52px];
 }
 
 /* Teacher's speech bubble */
@@ -263,6 +273,10 @@
 
 @utility call-control__button--end {
   @apply bg-[#EA4B3E];
+}
+
+@utility call-control__button--start {
+  @apply bg-success;
 }
 
 @utility call-control__label {
